@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Library — Pro Demo (with Login)</title>
+  <style>
+    :root{
+      --bg-1:#f4f7fb; --bg-2:#ffffff; --primary:#0b5ed7; --muted:#6b7280; --glass:rgba(255,255,255,0.7);
+      --card:#fff; --success:#10b981; --danger:#ef4444; --shadow:0 12px 30px rgba(12,40,80,0.08);
+      --accent:#1e88e5; --glass-border: rgba(255,255,255,0.6);
+    }
+    .theme-dark{--bg-1:#071025;--bg-2:#0b1220;--card:rgba(255,255,255,0.03);--primary:#6fb3ff;--muted:#9fb3d1;--shadow:0 18px 40px rgba(2,6,23,0.7)}
+
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial;color:var(--muted);background:linear-gradient(180deg,var(--bg-1),#eef6ff)}
+
+    .app{display:flex;min-height:100vh}
+    aside{width:260px;background:linear-gradient(180deg,var(--bg-2),#fbfdff);border-right:1px solid rgba(10,20,40,0.04);padding:20px;box-shadow:var(--shadow)}
+    main{flex:1;padding:28px}
+
+    .brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+    .logo{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+    h1{margin:0;font-size:18px;color:var(--primary)}
+    .subtitle{font-size:12px;color:var(--muted)}
+
+    nav{display:flex;flex-direction:column;gap:8px;margin-top:18px}
+    nav a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;color:var(--muted);text-decoration:none;cursor:pointer}
+    nav a.active{background:linear-gradient(90deg,var(--primary),var(--accent));color:#fff;box-shadow:0 8px 26px rgba(20,90,170,0.14)}
+
+    .top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+    .search{flex:1;display:flex;gap:8px}
+    .search input{flex:1;padding:10px 12px;border-radius:10px;border:1px solid rgba(10,20,40,0.06);font-size:14px}
+    .controls{display:flex;gap:8px;align-items:center}
+    button{background:var(--primary);color:#fff;border:0;padding:10px 12px;border-radius:10px;cursor:pointer;font-weight:600}
+    .ghost{background:transparent;color:var(--muted);border:1px solid rgba(10,20,40,0.04);padding:8px 10px;border-radius:8px}
+
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}
+    .card{background:var(--card);padding:16px;border-radius:12px;box-shadow:var(--shadow);transition:transform .18s}
+    .card:hover{transform:translateY(-6px)}
+    .kpi{font-size:28px;font-weight:700;color:var(--primary)}
+    .muted{color:var(--muted);font-size:13px}
+
+    .table-wrap{background:var(--card);border-radius:12px;padding:12px;box-shadow:var(--shadow)}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{padding:10px;text-align:left;border-bottom:1px solid rgba(0,0,0,0.04)}
+    th{color:var(--muted);font-weight:600}
+    .cover{width:48px;height:64px;border-radius:6px;background:#eef3ff;display:flex;align-items:center;justify-content:center;font-size:28px}
+
+    .badge{display:inline-block;padding:6px 10px;border-radius:999px;font-size:12px;background:#e3f2fd;color:#0b66c3}
+    .badge.out{background:#ffe9e9;color:var(--danger)}
+
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(3,6,20,0.45);z-index:60}
+    .modal .box{width:720px;background:var(--card);border-radius:12px;padding:18px;box-shadow:0 24px 60px rgba(5,10,30,0.6)}
+    #m-preview{width:140px;height:196px;border-radius:8px;background:#eef3ff;display:flex;align-items:center;justify-content:center;font-size:48px}
+
+    .flex{display:flex;gap:10px;align-items:center}
+    .right{margin-left:auto}
+    footer{font-size:12px;color:var(--muted);margin-top:20px}
+
+    @media(max-width:980px){.grid{grid-template-columns:repeat(2,1fr)} aside{display:none} .app{flex-direction:column}}
+    @media(max-width:640px){.grid{grid-template-columns:1fr} .search input{font-size:13px}}
+
+    .pulse{animation:pulse 2s infinite}
+    @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.02)}100%{transform:scale(1)}}
+
+    .theme-controls{display:flex;gap:8px}
+    .dot{width:10px;height:10px;border-radius:50%;border:2px solid rgba(255,255,255,0.3)}
+
+    .utils{display:flex;gap:8px;align-items:center}
+
+    /* small disabled state class */
+    .disabled { opacity: 0.5; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <aside>
+      <div class="brand">
+        <div class="logo">L</div>
+        <div>
+          <h1>LibPro</h1>
+          <div class="subtitle">Library Management — Pro Demo</div>
+        </div>
+      </div>
+
+      <nav>
+        <a data-view="dashboard" class="active">Dashboard</a>
+        <a data-view="books">Books</a>
+        <a data-view="members">Members</a>
+        <a data-view="issue">Issue / Return</a>
+        <a data-view="settings">Settings</a>
+      </nav>
+
+      <div style="margin-top:18px">
+        <strong style="font-size:13px;color:var(--muted)">Quick Actions</strong>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+          <button id="btn-add-demo" class="ghost">Seed Demo Data</button>
+          <button id="btn-export" class="ghost">Export CSV</button>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <div class="top">
+        <div class="search">
+          <input id="q" placeholder="Search title, author, ISBN..." />
+          <select id="filter-category" style="width:160px;padding:10px;border-radius:10px;border:1px solid rgba(0,0,0,0.04)">
+            <option value="">All categories</option>
+          </select>
+          <button id="btn-search">Search</button>
+        </div>
+
+        <div class="controls">
+          <div id="user-area" style="display:flex;align-items:center;gap:8px">
+            <span id="user-greeting" style="color:var(--muted);font-size:13px">Not logged in</span>
+            <button id="btn-login" class="ghost">Login</button>
+            <button id="btn-logout" style="display:none" class="ghost">Logout</button>
+          </div>
+          <div class="theme-controls" style="margin-left:8px">
+            <button id="theme-light" class="ghost">Light</button>
+            <button id="theme-dark">Dark</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dashboard -->
+      <section id="view-dashboard" class="grid">
+        <div class="card">
+          <div class="muted">Total Books</div>
+          <div class="kpi" id="k-total">0</div>
+        </div>
+        <div class="card">
+          <div class="muted">Available</div>
+          <div class="kpi" id="k-avail">0</div>
+        </div>
+        <div class="card">
+          <div class="muted">Issued</div>
+          <div class="kpi" id="k-issued">0</div>
+        </div>
+      </section>
+
+      <!-- Books -->
+      <section id="view-books" class="card table-wrap hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <strong>Books Catalog</strong>
+          <div class="utils">
+            <button id="btn-new-book" class="ghost">+ Add Book</button>
+          </div>
+        </div>
+        <table id="books-table">
+          <thead>
+            <tr>
+              <th></th>
+              <th>ISBN</th>
+              <th>Title</th>
+              <th>Author</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th>Copies</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <!-- Members -->
+      <section id="view-members" class="card hidden" style="margin-top:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <strong>Members</strong>
+          <div>
+            <button id="btn-add-member" class="ghost">+ Add Member</button>
+          </div>
+        </div>
+        <div id="members-list" style="background:var(--card);padding:12px;border-radius:10px;box-shadow:var(--shadow)"></div>
+      </section>
+
+      <!-- Issue/Return -->
+      <section id="view-issue" class="card hidden" style="margin-top:16px">
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:260px">
+            <h3>Issue Book</h3>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <input id="issue-isbn" placeholder="ISBN" />
+              <input id="issue-mid" placeholder="Member ID" />
+              <button id="btn-issue">Issue</button>
+            </div>
+          </div>
+          <div style="flex:1;min-width:260px">
+            <h3>Return Book</h3>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <input id="return-isbn" placeholder="ISBN" />
+              <button id="btn-return" class="ghost">Return</button>
+            </div>
+          </div>
+          <div style="flex:1;min-width:300px">
+            <h3>Issued Records</h3>
+            <div id="issued-list" style="background:var(--card);padding:8px;border-radius:8px;box-shadow:var(--shadow)"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings -->
+      <section id="view-settings" class="card hidden" style="margin-top:16px">
+        <h3>Settings</h3>
+        <p class="muted">Theme and demo data controls</p>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button id="btn-reset" class="ghost">Reset All Data</button>
+        </div>
+      </section>
+
+      <footer>© 2025 LibPro — Made realistic with sample workflows</footer>
+    </main>
+  </div>
+
+  <!-- Book Modal -->
+  <div class="modal" id="modal">
+    <div class="box" role="dialog" aria-modal="true">
+      <h3 id="modal-title">Add Book</h3>
+      <form id="modal-form">
+        <div style="display:grid;grid-template-columns:1fr 160px;gap:12px;margin-top:12px">
+          <div>
+            <label>ISBN</label>
+            <input id="m-isbn" required />
+            <label>Title</label>
+            <input id="m-title" required />
+            <label>Author</label>
+            <input id="m-author" required />
+            <label>Category</label>
+            <input id="m-category" required />
+            <label>Copies</label>
+            <input id="m-copies" type="number" min="1" value="1" required />
+          </div>
+          <div>
+            <label>Cover (emoji)</label>
+            <input id="m-cover" placeholder="Type an emoji like 📘 (optional)" />
+            <div style="margin-top:8px">
+              <div id="m-preview">📘</div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+          <button type="button" id="modal-cancel" class="ghost">Cancel</button>
+          <button type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Member Modal -->
+  <div class="modal" id="modal-member">
+    <div class="box" role="dialog" aria-modal="true">
+      <h3 id="modal-member-title">Add Member</h3>
+      <form id="modal-member-form">
+        <div style="display:grid;gap:8px">
+          <label>Member ID</label>
+          <input id="member-id" required />
+          <label>Full Name</label>
+          <input id="member-name" required />
+          <label>Phone</label>
+          <input id="member-phone" />
+          <label>Email</label>
+          <input id="member-email" type="email" />
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+          <button type="button" id="modal-member-cancel" class="ghost">Cancel</button>
+          <button type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Login Modal -->
+  <div class="modal" id="modal-login">
+    <div class="box" role="dialog" aria-modal="true">
+      <h3>Login</h3>
+      <form id="login-form">
+        <div style="display:grid;gap:8px">
+          <label>Username</label>
+          <input id="login-username" required />
+          <label>Password</label>
+          <input id="login-password" type="password" required />
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+            <button type="button" id="login-cancel" class="ghost">Cancel</button>
+            <button type="submit">Login</button>
+          </div>
+        </div>
+      </form>
+      <p style="font-size:13px;color:var(--muted);margin-top:8px">Demo login — stores user locally for this browser only.</p>
+    </div>
+  </div>
+
+<script>
+  // ---------- persistence ----------
+  const KEY = 'libpro-v2';
+  const THEME = 'libpro-theme';
+  const USER_KEY = 'libpro-user';
+  const defaultData = {
+    books:[
+      {isbn:'978-0001',title:'Mathematics: A Modern Approach',author:'A. Kothari',category:'Maths',copies:3,cover:'📘'},
+      {isbn:'978-0002',title:'World History: 20th Century',author:'R. Singh',category:'History',copies:2,cover:'📘'},
+      {isbn:'978-0003',title:'English Literature Essentials',author:'L. Patel',category:'English',copies:4,cover:'📘'},
+      {isbn:'978-0004',title:'Physics for Engineers',author:'D. Roy',category:'Physics',copies:2,cover:'📘'},
+      {isbn:'978-0005',title:'Foundations of Chemistry',author:'M. Iyer',category:'Chemistry',copies:1,cover:'📘'}
+    ],
+    issued:[], members:[]
+  };
+
+  let store = load() || JSON.parse(JSON.stringify(defaultData));
+  let currentUser = loadUser();
+
+  function load(){ try { return JSON.parse(localStorage.getItem(KEY)); } catch(e) { return null; } }
+  function save(){ localStorage.setItem(KEY, JSON.stringify(store)); }
+  function loadUser(){ try { return JSON.parse(localStorage.getItem(USER_KEY)); } catch(e){ return null; } }
+  function saveUser(u){ localStorage.setItem(USER_KEY, JSON.stringify(u)); }
+  function clearUser(){ localStorage.removeItem(USER_KEY); currentUser = null; updateUserUI(); }
+
+  // ---------- UI refs ----------
+  const tbody = document.querySelector('#books-table tbody');
+  const kTotal = document.getElementById('k-total');
+  const kAvail = document.getElementById('k-avail');
+  const kIssued = document.getElementById('k-issued');
+  const catFilter = document.getElementById('filter-category');
+  const membersList = document.getElementById('members-list');
+  const issuedList = document.getElementById('issued-list');
+
+  // ---------- helpers ----------
+  function categories(){
+    const cats = Array.from(new Set(store.books.map(b=>b.category))).sort();
+    catFilter.innerHTML = '<option value="">All categories</option>';
+    cats.forEach(c=>{
+      const o = document.createElement('option'); o.value = c; o.textContent = c; catFilter.appendChild(o);
+    });
+  }
+
+  function stats(){
+    const total = store.books.reduce((s,b)=>s + (b.copies||0),0);
+    const issued = store.issued.length;
+    const available = total - issued;
+    kTotal.textContent = total;
+    kIssued.textContent = issued;
+    kAvail.textContent = available;
+  }
+
+  function renderBooks(){
+    tbody.innerHTML = '';
+    const q = document.getElementById('q').value.trim().toLowerCase();
+    const cat = catFilter.value;
+    const rows = store.books.filter(b=>{
+      if(cat && b.category !== cat) return false;
+      if(!q) return true;
+      return b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q) || b.isbn.toLowerCase().includes(q);
+    });
+    rows.forEach(b=>{
+      const tr = document.createElement('tr');
+      const copiesIssued = store.issued.filter(it=>it.isbn===b.isbn).length;
+      const available = (b.copies||0) - copiesIssued;
+      const coverEmoji = b.cover && b.cover.trim() ? b.cover.trim() : '📘';
+      tr.innerHTML = `
+        <td><div class="cover">${coverEmoji}</div></td>
+        <td>${b.isbn}</td>
+        <td>${b.title}</td>
+        <td>${b.author}</td>
+        <td>${b.category}</td>
+        <td><span class="badge ${available<=0? 'out':''}">${available>0? 'Available':'Out'}</span></td>
+        <td>${b.copies}</td>
+        <td style="text-align:right">
+          <button class="ghost" data-edit="${b.isbn}">Edit</button>
+          <button class="ghost" data-delete="${b.isbn}">Delete</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    // hooks
+    tbody.querySelectorAll('button[data-delete]').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        if(!currentUser){ alert('Please login to delete a book'); return; }
+        const isbn = btn.getAttribute('data-delete');
+        if(!confirm('Delete this book?')) return;
+        store.books = store.books.filter(b=>b.isbn !== isbn);
+        store.issued = store.issued.filter(i=>i.isbn !== isbn);
+        save(); renderAll();
+      });
+    });
+    tbody.querySelectorAll('button[data-edit]').forEach(btn=>{
+      btn.addEventListener('click', ()=> {
+        if(!currentUser){ alert('Please login to edit a book'); return; }
+        openEdit(btn.getAttribute('data-edit'));
+      });
+    });
+
+    stats();
+    categories();
+    updateProtectedUI();
+  }
+
+  function renderMembers(){
+    membersList.innerHTML = '';
+    if(store.members.length === 0){ membersList.innerHTML = '<div class="muted">No members yet.</div>'; return; }
+    const table = document.createElement('table');
+    table.style.width = '100%';
+    table.innerHTML = '<thead><tr><th>#</th><th>ID</th><th>Name</th><th>Phone</th><th>Email</th><th></th></tr></thead>';
+    const tb = document.createElement('tbody');
+    store.members.forEach((m,i)=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${i+1}</td><td>${m.id}</td><td>${m.name}</td><td>${m.phone||'-'}</td><td>${m.email||'-'}</td><td style="text-align:right"><button class="ghost" data-mdel="${m.id}">Delete</button></td>`;
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    membersList.appendChild(table);
+
+    membersList.querySelectorAll('button[data-mdel]').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        if(!currentUser){ alert('Please login to delete a member'); return; }
+        const id = btn.getAttribute('data-mdel');
+        if(store.issued.some(it => it.memberId === id)){ alert('Cannot delete: member has issued books'); return; }
+        if(!confirm('Delete member?')) return;
+        store.members = store.members.filter(m => m.id !== id);
+        save(); renderMembers();
+      });
+    });
+    updateProtectedUI();
+  }
+
+  function renderIssued(){
+    issuedList.innerHTML = '';
+    if(store.issued.length === 0){ issuedList.innerHTML = '<div class="muted">No issued books</div>'; return; }
+    const ul = document.createElement('ul'); ul.style.listStyle = 'none'; ul.style.padding = 0; ul.style.margin = 0;
+    store.issued.forEach((it)=>{
+      const book = store.books.find(b => b.isbn === it.isbn);
+      const member = store.members.find(m => m.id === it.memberId);
+      const li = document.createElement('li');
+      li.style.padding = '6px 0';
+      li.innerHTML = `<strong>${book?book.title:it.isbn}</strong> — <span class="muted">${member?member.name:it.memberId}</span> <span style="float:right;color:var(--muted);font-size:12px">${new Date(it.date).toLocaleDateString()}</span>`;
+      ul.appendChild(li);
+    });
+    issuedList.appendChild(ul);
+  }
+
+  function renderAll(){
+    renderBooks();
+    renderMembers();
+    renderIssued();
+  }
+
+  // ---------- modal logic ----------
+  const modal = document.getElementById('modal');
+  const mForm = document.getElementById('modal-form');
+  const preview = document.getElementById('m-preview');
+  let editIsbn = null;
+
+  function openAdd(){
+    if(!currentUser){ alert('Please login to add books'); return; }
+    editIsbn = null;
+    document.getElementById('modal-title').textContent = 'Add Book';
+    mForm.reset(); preview.textContent = '📘';
+    modal.style.display = 'flex';
+  }
+  function openEdit(isbn){
+    editIsbn = isbn;
+    const b = store.books.find(x => x.isbn === isbn);
+    if(!b) return;
+    document.getElementById('modal-title').textContent = 'Edit Book';
+    document.getElementById('m-isbn').value = b.isbn;
+    document.getElementById('m-title').value = b.title;
+    document.getElementById('m-author').value = b.author;
+    document.getElementById('m-category').value = b.category;
+    document.getElementById('m-copies').value = b.copies || 1;
+    document.getElementById('m-cover').value = b.cover || '📘';
+    preview.textContent = b.cover || '📘';
+    modal.style.display = 'flex';
+  }
+
+  document.getElementById('btn-new-book').addEventListener('click', openAdd);
+  document.getElementById('modal-cancel').addEventListener('click', ()=> modal.style.display = 'none');
+
+  document.getElementById('m-cover').addEventListener('input', (e)=>{ const v = e.target.value.trim(); preview.textContent = v ? v : '📘' });
+
+  mForm.addEventListener('submit', e=>{
+    e.preventDefault();
+    if(!currentUser){ alert('Please login to save books'); modal.style.display='none'; return; }
+    const isbn = document.getElementById('m-isbn').value.trim();
+    const title = document.getElementById('m-title').value.trim();
+    const author = document.getElementById('m-author').value.trim();
+    const category = document.getElementById('m-category').value.trim() || 'Other';
+    const copies = Math.max(1, parseInt(document.getElementById('m-copies').value) || 1);
+    const cover = document.getElementById('m-cover').value.trim() || '📘';
+    if(editIsbn){
+      const idx = store.books.findIndex(b => b.isbn === editIsbn);
+      if(idx >= 0){ store.books[idx] = {isbn,title,author,category,copies,cover}; save(); renderAll(); modal.style.display = 'none'; return; }
+    }
+    if(store.books.some(b => b.isbn === isbn)){ alert('ISBN already exists'); return; }
+    store.books.push({isbn,title,author,category,copies,cover});
+    save(); renderAll(); modal.style.display = 'none';
+  });
+
+  // ---------- member modal ----------
+  const modalMember = document.getElementById('modal-member');
+  const mMemberForm = document.getElementById('modal-member-form');
+  document.getElementById('btn-add-member').addEventListener('click', ()=>{
+    if(!currentUser){ alert('Please login to add members'); return; }
+    modalMember.style.display = 'flex'; mMemberForm.reset();
+  });
+  document.getElementById('modal-member-cancel').addEventListener('click', ()=> modalMember.style.display = 'none');
+
+  mMemberForm.addEventListener('submit', e=>{
+    e.preventDefault();
+    if(!currentUser){ alert('Please login to save members'); modalMember.style.display='none'; return; }
+    const id = document.getElementById('member-id').value.trim();
+    const name = document.getElementById('member-name').value.trim();
+    const phone = document.getElementById('member-phone').value.trim();
+    const email = document.getElementById('member-email').value.trim();
+    if(!id || !name){ alert('Member ID and Name are required'); return; }
+    if(store.members.some(m => m.id === id)){ alert('Member ID exists'); return; }
+    store.members.push({id,name,phone,email});
+    save(); renderMembers(); modalMember.style.display = 'none';
+  });
+
+  // ---------- issue / return ----------
+  document.getElementById('btn-issue').addEventListener('click', ()=>{
+    if(!currentUser){ alert('Please login to issue books'); return; }
+    const isbn = document.getElementById('issue-isbn').value.trim();
+    const memberId = document.getElementById('issue-mid').value.trim();
+    if(!isbn || !memberId){ alert('Provide ISBN and Member ID'); return; }
+    const book = store.books.find(b => b.isbn === isbn);
+    if(!book){ alert('Book not found'); return; }
+    const member = store.members.find(m => m.id === memberId);
+    if(!member){ alert('Member not found'); return; }
+    const copiesIssued = store.issued.filter(i => i.isbn === isbn).length;
+    if(copiesIssued >= (book.copies||0)){ alert('No available copies'); return; }
+    store.issued.push({isbn,memberId,date:new Date().toISOString()});
+    save(); renderIssued(); renderBooks(); alert('Book issued');
+    document.getElementById('issue-isbn').value = ''; document.getElementById('issue-mid').value = '';
+  });
+
+  document.getElementById('btn-return').addEventListener('click', ()=>{
+    if(!currentUser){ alert('Please login to return books'); return; }
+    const isbn = document.getElementById('return-isbn').value.trim();
+    if(!isbn){ alert('Provide ISBN'); return; }
+    const before = store.issued.length;
+    store.issued = store.issued.filter(i => i.isbn !== isbn);
+    save();
+    const after = store.issued.length;
+    if(after < before){ alert('Book returned'); } else { alert('No issued record for this ISBN'); }
+    renderIssued(); renderBooks(); document.getElementById('return-isbn').value = '';
+  });
+
+  // ---------- search / filter / export / demo ----------
+  document.getElementById('btn-search').addEventListener('click', ()=> renderBooks());
+  document.getElementById('filter-category').addEventListener('change', ()=> renderBooks());
+  document.getElementById('q').addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); renderBooks(); } });
+
+  document.getElementById('btn-add-demo').addEventListener('click', ()=>{
+    if(!currentUser){ alert('Please login to seed demo data'); return; }
+    if(!confirm('Reset and seed demo data?')) return;
+    store = JSON.parse(JSON.stringify(defaultData));
+    save(); renderAll(); alert('Demo data seeded');
+  });
+
+  document.getElementById('btn-export').addEventListener('click', ()=>{
+    if(!currentUser){ alert('Please login to export data'); return; }
+    const csvRows = ['ISBN,Title,Author,Category,Copies'];
+    store.books.forEach(b => {
+      const escapedTitle = `"${(b.title||'').replace(/"/g,'""')}"`;
+      csvRows.push([b.isbn, escapedTitle, b.author, b.category, b.copies].join(','));
+    });
+    const blob = new Blob([csvRows.join('\n')], {type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'books.csv'; a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // reset
+  document.getElementById('btn-reset').addEventListener('click', ()=>{
+    if(!currentUser){ alert('Please login to reset data'); return; }
+    if(!confirm('This will wipe local data and reload defaults. Continue?')) return;
+    localStorage.removeItem(KEY); localStorage.removeItem(THEME); localStorage.removeItem(USER_KEY);
+    store = JSON.parse(JSON.stringify(defaultData)); save(); renderAll(); document.body.classList.remove('theme-dark'); currentUser=null; updateUserUI(); alert('Reset complete');
+  });
+
+  // ---------- theme ----------
+  document.getElementById('theme-dark').addEventListener('click', ()=>{
+    document.body.classList.add('theme-dark'); localStorage.setItem(THEME, 'dark');
+  });
+  document.getElementById('theme-light').addEventListener('click', ()=>{
+    document.body.classList.remove('theme-dark'); localStorage.setItem(THEME, 'light');
+  });
+  if(localStorage.getItem(THEME) === 'dark') document.body.classList.add('theme-dark');
+
+  // ---------- login ----------
+  const modalLogin = document.getElementById('modal-login');
+  const loginForm = document.getElementById('login-form');
+  const loginCancel = document.getElementById('login-cancel');
+  const btnLogin = document.getElementById('btn-login');
+  const btnLogout = document.getElementById('btn-logout');
+  const userGreeting = document.getElementById('user-greeting');
+
+  btnLogin.addEventListener('click', ()=> { modalLogin.style.display = 'flex'; loginForm.reset(); });
+  loginCancel.addEventListener('click', ()=> modalLogin.style.display = 'none');
+  btnLogout.addEventListener('click', ()=> {
+    if(!confirm('Logout?')) return;
+    clearUser();
+  });
+
+  loginForm.addEventListener('submit', e=>{
+    e.preventDefault();
+    const username = document.getElementById('login-username').value.trim();
+    const password = document.getElementById('login-password').value;
+    if(!username || !password){ alert('Enter username and password'); return; }
+    // demo auth: accept any username/password; store username locally
+    currentUser = { name: username, loggedAt: new Date().toISOString() };
+    saveUser(currentUser);
+    updateUserUI();
+    modalLogin.style.display = 'none';
+    alert('Logged in as ' + username);
+  });
+
+  function updateUserUI(){
+    if(currentUser){
+      userGreeting.textContent = 'Hello, ' + currentUser.name;
+      btnLogin.style.display = 'none';
+      btnLogout.style.display = '';
+    } else {
+      userGreeting.textContent = 'Not logged in';
+      btnLogin.style.display = '';
+      btnLogout.style.display = 'none';
+    }
+    updateProtectedUI();
+  }
+
+  // disable/enable protected buttons depending on login
+  function updateProtectedUI(){
+    const protectedSelectors = ['#btn-new-book','#btn-add-demo','#btn-export','#btn-reset','#btn-add-member','#btn-issue','#btn-return'];
+    protectedSelectors.forEach(sel=>{
+      const el = document.querySelector(sel);
+      if(!el) return;
+      if(!currentUser) el.classList.add('disabled'); else el.classList.remove('disabled');
+    });
+  }
+
+  // ---------- navigation ----------
+  (function(){
+    const VIEW_NAMES = ['dashboard','books','members','issue','settings'];
+    function showView(name){
+      VIEW_NAMES.forEach(v => {
+        const el = document.getElementById('view-' + v);
+        if(el) el.style.display = (v === name ? '' : 'none');
+      });
+      document.querySelectorAll('aside nav a[data-view]').forEach(a => {
+        if(a.dataset.view === name) a.classList.add('active'); else a.classList.remove('active');
+      });
+      if(location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+    }
+    document.querySelectorAll('aside nav a[data-view]').forEach(a => {
+      a.addEventListener('click', function(ev){
+        ev.preventDefault();
+        const v = this.dataset.view;
+        if(!v) return;
+        showView(v);
+      });
+    });
+    window.addEventListener('hashchange', () => {
+      const name = (location.hash || '#dashboard').replace('#','');
+      showView(name);
+    });
+    const initial = (location.hash || '#dashboard').replace('#','') || 'dashboard';
+    showView(initial);
+  })();
+
+  // ---------- small helpers ----------
+  function renderInitial(){ renderAll(); categories(); updateUserUI(); }
+  window.openEdit = openEdit;
+
+  // bootstrap
+  renderInitial();
+</script>
+</body>
+</html>
